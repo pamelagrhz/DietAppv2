@@ -1,6 +1,7 @@
 //Configure express and middlewares
 import express from 'express';
-import cors from 'cors'; 
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import recipesRoutes from './routes/recipes.routes.js';
 import ingredientsRoutes from './routes/ingredients.routes.js';
 import mealPlansRoutes from './routes/mealPlans.routes.js';
@@ -12,10 +13,14 @@ import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
 
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+
 app.use(cors({
-  origin: 'http://localhost:5173'
-})); // Enable CORS for only the frontend origin (adjust if your frontend runs on a different port)
+  origin: FRONTEND_URL,
+  credentials: true, // Allow cookies (HttpOnly refresh token) to be sent cross-origin
+}));
 app.use(express.json()); // Middleware to parse JSON bodies
+app.use(cookieParser()); // Middleware to parse cookies
 
 //all the recipes routes will be prefixed with /recipes
 //use routes/recipes.routes.js for all the endpoints related to recipes
