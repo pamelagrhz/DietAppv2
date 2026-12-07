@@ -1,20 +1,17 @@
 import { handleApiError } from '../utils/errorHandler.js';
 
-const API_URL = 'http://localhost:3000/auth';
+const API_URL = '/api/auth';
 
 const ACCESS_TOKEN_KEY = 'accessToken';
-const REFRESH_TOKEN_KEY = 'refreshToken';
 const USER_KEY = 'user';
 
 /**
- * Guarda los tokens y los datos básicos del usuario en localStorage.
+ * Guarda el access token y los datos básicos del usuario en localStorage.
+ * El refresh token ya no se guarda aquí: vive en una cookie HttpOnly.
  */
-function setAuthData({ accessToken, refreshToken, user }) {
+function setAuthData({ accessToken, user }) {
   if (accessToken) {
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-  }
-  if (refreshToken) {
-    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
   }
   if (user) {
     localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -27,6 +24,7 @@ function setAuthData({ accessToken, refreshToken, user }) {
 export async function login(user, password) {
   const response = await fetch(`${API_URL}/login`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
     },
@@ -49,6 +47,7 @@ export async function login(user, password) {
 export async function register(userData) {
   const response = await fetch(`${API_URL}/register`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
     },
@@ -73,28 +72,13 @@ export function getAccessToken() {
 }
 
 /**
- * Obtiene el refresh token guardado.
- */
-export function getRefreshToken() {
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
-}
-
-/**
- * Refresca el access token usando el refresh token guardado.
+ * Refresca el access token usando la cookie HttpOnly del refresh token.
+ * El navegador envía la cookie automáticamente gracias a `credentials: 'include'`.
  */
 export async function refreshAccessToken() {
-  const refreshToken = getRefreshToken();
-
-  if (!refreshToken) {
-    throw new Error('No hay sesión activa');
-  }
-
   const response = await fetch(`${API_URL}/refresh`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ refreshToken }),
+    credentials: 'include',
   });
 
   const data = await response.json().catch(() => ({}));
@@ -104,7 +88,7 @@ export async function refreshAccessToken() {
     await handleApiError(response, 'Error al refrescar la sesión', data);
   }
 
-  setTokens(data.data);
+  setAuthData({ accessToken: data.data.accessToken });
   return data.data;
 }
 
@@ -113,7 +97,6 @@ export async function refreshAccessToken() {
  */
 export function clearTokens() {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
 }
 
@@ -121,21 +104,10 @@ export function clearTokens() {
  * Cierra la sesión del usuario local y en el backend.
  */
 export async function logout() {
-  const refreshToken = getRefreshToken();
-
-  clearTokens();
-
-  if (!refreshToken) {
-    return { message: 'Sesión cerrada' };
-  }
-
   try {
     const response = await fetch(`${API_URL}/logout`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ refreshToken }),
+      credentials: 'include',
     });
 
     const data = await response.json().catch(() => ({}));
@@ -146,8 +118,10 @@ export async function logout() {
 
     return data.data;
   } catch {
-    // Ignoramos errores de red; el frontend ya limpió sus tokens.
+    // Ignoramos errores de red; el backend limpia la cookie y aquí limpiamos el resto.
     return { message: 'Sesión cerrada' };
+  } finally {
+    clearTokens();
   }
 }
 

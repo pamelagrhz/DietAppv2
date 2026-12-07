@@ -1,7 +1,10 @@
 import { parseSuccess } from '../../../utils/errorHandler.js';
+import { getAuthHeaders } from '../../../services/auth.service.js';
 
 export const getProfileByUsername = async (username) => {
-  const response = await fetch(`/api/users/${encodeURIComponent(username)}`);
+  const response = await fetch(`/api/users/${encodeURIComponent(username)}`, {
+    headers: getAuthHeaders(),
+  });
   return parseSuccess(response);
 };
 
@@ -10,6 +13,7 @@ export const updateProfilePassword = async ({ username, currentPassword, newPass
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
+      ...getAuthHeaders(),
     },
     body: JSON.stringify({
       currentPassword,

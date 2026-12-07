@@ -1,7 +1,10 @@
 import { parseSuccess } from '../../../utils/errorHandler.js';
+import { getAuthHeaders } from '../../../services/auth.service.js';
 
 export const getRecipes = async () => {
-    const response = await fetch('/api/recipes');
+    const response = await fetch('/api/recipes', {
+        headers: getAuthHeaders(),
+    });
     return parseSuccess(response);
 }
 
@@ -15,7 +18,9 @@ export const getIngredients = async (query = '') => {
         ? `/api/ingredients?${searchParams.toString()}`
         : '/api/ingredients';
 
-    const response = await fetch(endpoint);
+    const response = await fetch(endpoint, {
+        headers: getAuthHeaders(),
+    });
     return parseSuccess(response);
 };
 
@@ -24,6 +29,7 @@ export const createRecipe = async (recipeData) => {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            ...getAuthHeaders(),
         },
         body: JSON.stringify(recipeData),
     });
@@ -32,6 +38,8 @@ export const createRecipe = async (recipeData) => {
 };
 
 export const getRecipeTypes = async () => {
-    const response = await fetch('/api/recipe-types');
+    const response = await fetch('/api/recipe-types', {
+        headers: getAuthHeaders(),
+    });
     return parseSuccess(response);
 };
