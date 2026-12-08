@@ -104,7 +104,11 @@ export default function CreateRecipe() {
     const recipePayload = {
       nombre: recipeName.trim(),
       porciones: Number(porcionesInput),
-      ingredientes,
+      ingredientes:  ingredients.map((ing)=>({
+        cantidad: ing.cantidad,
+        medida: ing.medida,
+        ingrediente: ing.ingrediente,
+      })),  
       preparacion: instructionsText.trim(),
       recipeType: recipeType.trim(),
       userId: 'pamelagrhz',
